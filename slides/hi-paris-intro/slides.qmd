@@ -1,20 +1,11 @@
 ---
 title: "Skrub - Machine learning with dataframes"
-title-block-banner: true
 date: 2026-07-01
-subtitle: ""
 author: "Riccardo Cappuzzo"
-institute: ""
 format: 
     revealjs:
-        slide-number: c/t
-        show-slide-number: all
         preview-links: auto
         embed-resources: false
-        transition: slide
-        theme: simple
-        logo: images/skrub.svg
-        css: style.css
         footer: "https://skrub-data.org/skrub-tutorials/"
 incremental: false
 params: 

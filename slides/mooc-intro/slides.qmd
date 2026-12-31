@@ -1,17 +1,10 @@
 ---
 title: "Welcome to skrub"
-title-block-banner: true
-institute: "Inria P16, :probabl."
+institute: "Inria P16, probabl."
 format: 
     revealjs:
-        slide-number: c/t
-        show-slide-number: all
         preview-links: auto
         embed-resources: false
-        transition: slide
-        theme: simple
-        logo: images/skrub.svg
-        css: style.css
         footer: "https://skrub-data.org/skrub-materials/"
 incremental: false
 params: 

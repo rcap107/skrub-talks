@@ -1,5 +1,30 @@
 project:
   title: "skrub-teaching"
+
+# Shared RevealJS theme for every deck in the project.
+#
+# Path resolution note: options declared here in the project-level _quarto.yml
+# are resolved relative to the project root (the folder holding this file), not
+# relative to each deck. That is what lets decks in slides/<deck>/ share one
+# theme/ folder. Renders must therefore run from the repo root, which they
+# already do because the decks include fragments via absolute project paths
+# ({{< include /includes/... >}}).
+#
+# A deck can opt out by setting its own `css:`, `template-partials:` or
+# `include-after-body:` in its front matter (those win over this file).
 format:
-  revealjs: 
-    progress: true
+  revealjs:
+    theme: default
+    css: theme/style.css
+    template-partials:
+      - theme/title-slide.html
+    include-after-body: theme/progress-sections.html
+    # The custom segmented bar in theme/progress-sections.html replaces it.
+    progress: false
+    slide-number: c/t
+    width: 1280
+    height: 720
+    code-line-numbers: false
+    highlight-style: github
+    preview-links: auto
+    transition: fade

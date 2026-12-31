@@ -1,20 +1,13 @@
 ---
 title: "Skrub"
-title-block-banner: true
 date: 2025-11-21
 subtitle: "Machine learning with dataframes"
 author: "Riccardo Cappuzzo"
 institute: "Inria P16"
 format: 
     revealjs:
-        slide-number: c/t
-        show-slide-number: all
         preview-links: auto
         embed-resources: false
-        transition: slide
-        theme: simple
-        logo: images/skrub.svg
-        css: style.css
         footer: "https://skrub-data.org/skrub-materials/"
 incremental: false
 params: 
@@ -481,8 +474,8 @@ Categorical features have a "cardinality": the number of unique values
 
 ## Encoding categorical (string/text) features {.smaller}
 
-- Textual features: `skrub.TextEncoder` and pretrained models from [HuggingFace Hub](https://huggingface.co/models).
-    - The `TextEncoder` needs PyTorch: _very heavy dependency_. 
+- Textual features: `skrub.LLMEncoder` and pretrained models from [HuggingFace Hub](https://huggingface.co/models).
+    - The `LLMEncoder` needs PyTorch: _very heavy dependency_. 
     - Models are large and take time to download. 
     - Encoding is much slower.
     - However, performance can be much better depending on the dataset. 
@@ -550,7 +543,7 @@ More info in the [selectors user guide](https://skrub-data.org/stable/modules/mu
 3. Pre-process the data 
     - `Cleaner` ... 
 4. Perform feature engineering
-    - `TableVectorizer`, `SquashingScaler`, `TextEncoder`, `StringEncoder `...
+    - `TableVectorizer`, `SquashingScaler`, `LLMEncoder`, `StringEncoder `...
 5. Build a scikit-learn pipeline
     - `tabular_pipeline`, `sklearn.pipeline.make_pipeline` ... 
 6. ???

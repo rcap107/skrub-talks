@@ -1,20 +1,10 @@
 ---
 title: "Skrub @ PyLadies Tampere"
-title-block-banner: true
 date: 2026-05-28
-subtitle: ""
-author: ""
-institute: ""
 format: 
     revealjs:
-        slide-number: c/t
-        show-slide-number: all
         preview-links: auto
         embed-resources: false
-        transition: slide
-        theme: simple
-        logo: images/skrub.svg
-        css: style.css
         footer: "https://skrub-data.org/skrub-materials/"
 incremental: false
 params: 
@@ -154,7 +144,7 @@ model = skrub.tabular_pipeline(Ridge())
 - `DatetimeEncoder`: convert datetimes to numerical columns (year, month, day ...)
 - `SquashingScaler`: safely scale numerical features in presence of outliers
 - `StringEncoder`: quick, robust encoding of categorical and discrete features
-- `TextEncoder`: encode text and strings using pre-trained language models
+- `LLMEncoder`: encode text and strings using pre-trained language models
 
 # Resources and contacts {.smaller}
 

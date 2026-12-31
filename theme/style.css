@@ -1,0 +1,741 @@
+/* ==========================================================================
+   skrub RevealJS theme — shared by every deck (see _quarto.yml)
+   ==========================================================================
+
+   Loaded once for the whole project. Decks pick it up automatically; a deck
+   can opt out by setting its own `css:` in its front matter.
+
+   Fonts are pulled from Google Fonts (Inter + JetBrains Mono) with system
+   fallbacks, so the decks still look fine offline.
+
+   --------------------------------------------------------------------------
+   Custom classes (use them in Quarto markdown)
+   --------------------------------------------------------------------------
+   Inline text
+     [some words]{.emph}      blue, bold
+     [some words]{.accent}    orange, bold
+     [some words]{.muted}     grey, a little smaller
+
+   Pills
+     [0.12]{.badge .badge-orange}
+     [new]{.badge .badge-blue}
+     [beta]{.badge .badge-navy}
+
+   Boxed content (div / fenced ::: blocks)
+     ::: {.card}         … :::   neutral card with a navy top edge
+     ::: {.card-orange}  … :::   orange card
+     ::: {.card-blue}    … :::   blue card
+     ::: {.takeaway}     … :::   orange "key point" strip
+
+   Card headings
+     [Title]{.card-title}        card heading. Use this instead of `###`:
+                                 a `###` inside a card starts a new slide.
+
+   Section dividers
+     # Act 1 {.section-navy}     dark navy divider slide (white text)
+
+   Graph reveal (see theme/progress-sections.html)
+     Wrap an SVG in `.graph-reveal` and add `.g-step-1` … `.g-step-5`.
+     Put the matching code block in a `::: {.decl-pipeline}` fragment; each
+     code-reveal step fades in the next graph step.
+   ========================================================================== */
+
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap");
+
+:root {
+  /* Official skrub brand colors */
+  --skrub-orange: #f89939;
+  --skrub-orange-dark: #da7007;
+  --skrub-orange-tint: #fbe1ca;
+  --skrub-orange-soft: #fff5eb;
+
+  --skrub-blue: #3499cd;
+  --skrub-blue-mid: #4085a7;
+  --skrub-blue-dark: #1a5a8a;
+  --skrub-blue-soft: #eef6fb;
+
+  --skrub-navy: #12134b;
+  --skrub-navy-soft: rgba(18, 19, 75, 0.08);
+
+  /* Neutrals */
+  --skrub-bg: #ffffff;
+  --skrub-surface: #f7f9fc;
+  --skrub-border: #d9e1eb;
+  --skrub-text: #1c2230;
+  --skrub-muted: #556075;
+
+  /* RevealJS theme variable overrides */
+  --r-background-color: var(--skrub-bg);
+  --r-main-color: var(--skrub-text);
+  --r-heading-color: var(--skrub-navy);
+  --r-link-color: var(--skrub-blue-dark);
+  --r-link-color-hover: var(--skrub-orange-dark);
+  --r-selection-background-color: var(--skrub-orange-tint);
+  --r-selection-color: var(--skrub-navy);
+  --r-main-font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --r-heading-font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
+  --r-code-font: "JetBrains Mono", "Fira Code", "SFMono-Regular", Menlo,
+    Consolas, monospace;
+}
+
+/* --------------------------------------------------------------------------
+   Base typography & slide layout
+   -------------------------------------------------------------------------- */
+
+.reveal {
+  font-size: 32px;
+  color: var(--skrub-text);
+}
+
+.reveal .slides {
+  text-align: left;
+}
+
+.reveal h1,
+.reveal h2,
+.reveal h3,
+.reveal h4 {
+  color: var(--skrub-navy);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-transform: none;
+}
+
+.reveal h2 {
+  font-size: 1.48em;
+  margin-bottom: 0.65em;
+  padding-bottom: 0.22em;
+  border-bottom: 3px solid var(--skrub-orange);
+  display: inline-block;
+  min-width: 38%;
+}
+
+.reveal h3 {
+  font-size: 1.05em;
+  color: var(--skrub-blue-dark);
+  margin-top: 0.6em;
+  margin-bottom: 0.35em;
+}
+
+.reveal p,
+.reveal li {
+  line-height: 1.42;
+}
+
+.reveal ul,
+.reveal ol {
+  margin-left: 1.1em;
+}
+
+.reveal li {
+  margin-bottom: 0.35em;
+}
+
+.reveal ul li::marker {
+  color: var(--skrub-orange-dark);
+}
+
+.reveal ol li::marker {
+  color: var(--skrub-blue-dark);
+  font-weight: 700;
+}
+
+.reveal a {
+  color: var(--skrub-blue-dark);
+  text-decoration: underline;
+  text-decoration-color: rgba(52, 153, 205, 0.45);
+  text-underline-offset: 0.16em;
+}
+
+.reveal a:hover {
+  color: var(--skrub-orange-dark);
+  text-decoration-color: var(--skrub-orange);
+}
+
+/* `.smaller` and friends stay compatible with older decks */
+.reveal .smaller {
+  font-size: 0.85em;
+}
+
+.reveal .bigger {
+  font-size: 1.15em;
+}
+
+/* --------------------------------------------------------------------------
+   Columns (`.columns` / `.column`)
+   --------------------------------------------------------------------------
+   Quarto 1.8's bundled reveal theme resets these with
+   `div.columns { display: initial; gap: initial }` and
+   `div.column { display: inline-block; width: 50% }`, which overrides the
+   flex layout pandoc emits for the same classes. The result: `.columns` stack
+   vertically and, because `display: initial` makes the wrapper inline, it even
+   shares a line with the inline-block `h2`.
+
+   Restore the flex layout (this file loads after the theme, hence later wins).
+   -------------------------------------------------------------------------- */
+
+.reveal div.columns {
+  display: flex;
+  gap: min(4vw, 1.5em);
+}
+
+/* Honour explicit widths: `::: {.column width="60%"}` becomes
+   `style="width:60%;"`. Using that width as the flex basis without growing, and
+   allowing the item to shrink (min-width:0), keeps the columns at their
+   requested widths and stops width + gap from exceeding the slide. */
+.reveal div.column {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+/* Columns without an explicit width share the available space evenly. */
+.reveal div.columns > div.column:not([style*="width"]) {
+  flex: 1 1 0;
+}
+
+/* --------------------------------------------------------------------------
+   Title slide
+   -------------------------------------------------------------------------- */
+
+#title-slide {
+  text-align: center !important;
+  padding-top: 1.4rem;
+}
+
+#title-slide::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 10px;
+  background: linear-gradient(
+    90deg,
+    var(--skrub-navy) 0%,
+    var(--skrub-blue) 55%,
+    var(--skrub-orange) 100%
+  );
+}
+
+#title-slide h1.title {
+  font-size: 2.15em;
+  line-height: 1.12;
+  color: var(--skrub-navy);
+  margin-bottom: 0.45em;
+  border-bottom: none;
+}
+
+#title-slide p.subtitle {
+  font-size: 0.95em;
+  color: var(--skrub-blue-dark);
+  font-weight: 500;
+  margin-bottom: 1.2em;
+}
+
+#title-slide p.author {
+  font-size: 0.85em;
+  font-weight: 600;
+  color: var(--skrub-text);
+  margin-bottom: 0.15em;
+}
+
+#title-slide p.institute,
+#title-slide p.date {
+  font-size: 0.72em;
+  color: var(--skrub-muted);
+  margin-top: 0.15em;
+  margin-bottom: 0.15em;
+}
+
+#title-slide .title-logos {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2.4rem;
+  margin-top: 1.6rem;
+}
+
+#title-slide .title-logo {
+  height: 4.8rem;
+  width: auto;
+  margin: 0;
+  box-shadow: none;
+  border: none;
+}
+
+/* The probabl mark is a solid shape, so it reads heavier at the same height. */
+#title-slide .title-logo[alt="probabl"] {
+  height: 3.4rem;
+}
+
+/* The Inria mark is a wide wordmark, so size it by width instead. */
+#title-slide .title-logo[alt="inria"] {
+  height: auto;
+  width: 7.5rem;
+}
+
+/* Hide the running footer on the title slide (Quarto sets display inline, hence
+   the !important). */
+.reveal:has(#title-slide.present) > .footer.footer-default {
+  display: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   Act / section divider slides (level-1 `# Heading`)
+   -------------------------------------------------------------------------- */
+
+.reveal section.title-slide.level1,
+.reveal .slides > section > section.level1:first-child:not(#title-slide),
+.reveal .slides > section.level1:not(#title-slide) {
+  text-align: left;
+}
+
+.reveal section.level1:not(#title-slide) h1 {
+  color: var(--skrub-navy);
+  font-size: 2.1em;
+  line-height: 1.15;
+  padding-left: 0.55em;
+  border-left: 10px solid var(--skrub-orange);
+  margin-bottom: 0.4em;
+}
+
+.reveal section.level1:not(#title-slide) p {
+  color: var(--skrub-blue-dark);
+  font-size: 0.95em;
+  padding-left: 1.35em;
+}
+
+/* Optional dark navy divider: `# Act 1 {.section-navy}`.
+   These selectors repeat `.level1` and the `:not(#title-slide)` guard from the
+   generic level-1 rules above. That guard carries an ID, so plain
+   `.reveal section.section-navy h1` would lose to
+   `.reveal section.level1:not(#title-slide) h1` and paint navy text on the navy
+   background. Keeping the guards here gives these rules more specificity. */
+.reveal section.level1.section-navy:not(#title-slide) {
+  color: #ffffff;
+  /* Fallback for browsers without :has(): at least the content box is navy, so
+     white text stays readable. Modern browsers get the full-bleed colour below. */
+  background-color: var(--skrub-navy);
+}
+
+/* Reveal paints the full slide from `.reveal` / `.backgrounds`, so a
+   background-color on the section only covers its own content box. When a navy
+   section is showing, recolour both layers for the whole viewport. This keeps
+   `# Act 1 {.section-navy}` working without a `background-color` attribute. */
+.reveal:has(.slides section.present.section-navy) {
+  background-color: var(--skrub-navy);
+}
+
+.reveal:has(.slides section.present.section-navy) .backgrounds {
+  background-color: var(--skrub-navy);
+}
+
+/* Keep the slide number, footer and section label readable on the dark slide. */
+.reveal:has(.slides section.present.section-navy) .slide-number,
+.reveal:has(.slides section.present.section-navy) .progress-sections-label {
+  color: var(--skrub-orange-tint);
+}
+
+.reveal:has(.slides section.present.section-navy) .footer {
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.reveal section.level1.section-navy:not(#title-slide) h1,
+.reveal section.level1.section-navy:not(#title-slide) h2 {
+  color: #ffffff;
+  border-left-color: var(--skrub-orange);
+  border-bottom-color: var(--skrub-orange);
+}
+
+.reveal section.level1.section-navy:not(#title-slide) p,
+.reveal section.level1.section-navy:not(#title-slide) li {
+  color: var(--skrub-orange-tint);
+}
+
+.reveal section.level1.section-navy:not(#title-slide) a {
+  color: var(--skrub-orange-tint);
+}
+
+/* --------------------------------------------------------------------------
+   Inline emphasis, badges, cards
+   -------------------------------------------------------------------------- */
+
+.emph {
+  color: var(--skrub-blue-dark);
+  font-weight: 700;
+}
+
+.accent {
+  color: var(--skrub-orange-dark);
+  font-weight: 700;
+}
+
+.muted {
+  color: var(--skrub-muted);
+  font-size: 0.85em;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.16em 0.58em;
+  border-radius: 999px;
+  font-size: 0.68em;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  vertical-align: middle;
+}
+
+.badge-orange {
+  background-color: var(--skrub-orange-tint);
+  color: var(--skrub-orange-dark);
+}
+
+.badge-blue {
+  background-color: var(--skrub-blue-soft);
+  color: var(--skrub-blue-dark);
+}
+
+.badge-navy {
+  background-color: var(--skrub-navy);
+  color: #ffffff;
+}
+
+.card,
+.card-orange,
+.card-blue {
+  background-color: var(--skrub-surface);
+  border: 1px solid var(--skrub-border);
+  border-top: 4px solid var(--skrub-navy);
+  border-radius: 10px;
+  padding: 0.75em 0.95em;
+  margin-bottom: 0.6em;
+}
+
+.card-orange {
+  background-color: var(--skrub-orange-soft);
+  border-color: var(--skrub-orange-tint);
+  border-top-color: var(--skrub-orange);
+}
+
+.card-blue {
+  background-color: var(--skrub-blue-soft);
+  border-color: rgba(52, 153, 205, 0.3);
+  border-top-color: var(--skrub-blue);
+}
+
+.card h3,
+.card-orange h3,
+.card-blue h3 {
+  margin-top: 0;
+  font-size: 0.95em;
+}
+
+/* Author-facing card heading: `[Title]{.card-title}`.
+   A markdown `###` inside a card is turned into its own slide by pandoc's
+   section-divs, so the theme gives the span a heading look instead. The span
+   sits in a paragraph, so the wrapper paragraph is tightened to match. */
+.card-title {
+  display: block;
+  color: var(--skrub-blue-dark);
+  font-size: 0.95em;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.card > p:has(> .card-title) {
+  margin: 0 0 0.35em;
+}
+
+.takeaway {
+  background: linear-gradient(90deg, var(--skrub-orange-soft) 0%, #ffffff 100%);
+  border-left: 6px solid var(--skrub-orange);
+  border-radius: 0 8px 8px 0;
+  padding: 0.6em 0.9em;
+  margin-top: 0.65em;
+  font-size: 0.92em;
+}
+
+/* --------------------------------------------------------------------------
+   Quarto callouts (recolored to the skrub palette)
+   -------------------------------------------------------------------------- */
+
+.reveal .callout {
+  border-radius: 8px;
+  border-left-width: 6px;
+  font-size: 0.88em;
+}
+
+.reveal .callout.callout-note {
+  border-left-color: var(--skrub-blue);
+  background-color: var(--skrub-blue-soft);
+}
+
+.reveal .callout.callout-tip {
+  border-left-color: var(--skrub-orange);
+  background-color: var(--skrub-orange-soft);
+}
+
+.reveal .callout.callout-important,
+.reveal .callout.callout-warning {
+  border-left-color: var(--skrub-orange-dark);
+  background-color: var(--skrub-orange-soft);
+}
+
+/* --------------------------------------------------------------------------
+   Code blocks & line highlighting
+   -------------------------------------------------------------------------- */
+
+.reveal pre {
+  box-shadow: none;
+  border: 1px solid var(--skrub-border);
+  border-left: 4px solid var(--skrub-blue);
+  border-radius: 8px;
+  background-color: var(--skrub-surface);
+  font-size: 0.62em;
+  line-height: 1.42;
+}
+
+.reveal pre code {
+  padding: 0.7em 0.9em;
+  background: transparent;
+}
+
+.reveal :not(pre) > code {
+  background-color: var(--skrub-blue-soft);
+  color: var(--skrub-navy);
+  padding: 0.08em 0.34em;
+  border-radius: 5px;
+  font-size: 0.86em;
+}
+
+.reveal pre.numberSource code > span.highlight-line {
+  background-color: rgba(248, 153, 57, 0.2);
+  box-shadow: inset 3px 0 0 var(--skrub-orange-dark);
+}
+
+.reveal div.sourceCode pre code.has-line-highlights > span:not(.highlight-line) {
+  opacity: 0.35;
+}
+
+/* --------------------------------------------------------------------------
+   Tables
+   --------------------------------------------------------------------------
+   Markdown tables get the big navy header. Dataframe output (pandas/polars)
+   and skrub TableReport output come from executed cells and must stay compact,
+   so they are reset a few rules down.
+   -------------------------------------------------------------------------- */
+
+.reveal table {
+  border-collapse: collapse;
+  font-size: 0.76em;
+  width: 100%;
+  margin-top: 0.5em;
+}
+
+.reveal table th {
+  background-color: var(--skrub-navy);
+  color: #ffffff;
+  font-weight: 600;
+  padding: 0.45em 0.65em;
+  border-bottom: 3px solid var(--skrub-orange);
+}
+
+.reveal table td {
+  padding: 0.42em 0.65em;
+  border-bottom: 1px solid var(--skrub-border);
+}
+
+.reveal table tbody tr:nth-child(even) {
+  background-color: var(--skrub-surface);
+}
+
+/* Compact dataframe / TableReport tables: no navy header, no full-width
+   stretch, small type. This covers `table.dataframe` and anything rendered
+   inside an executed cell. */
+.reveal .cell-output table,
+.reveal table.dataframe {
+  width: auto;
+  max-width: 100%;
+  font-size: 0.58em;
+  margin-top: 0.35em;
+}
+
+.reveal .cell-output table th,
+.reveal table.dataframe th {
+  background-color: var(--skrub-surface);
+  color: var(--skrub-text);
+  font-weight: 600;
+  padding: 0.18em 0.5em;
+  border: 1px solid var(--skrub-border);
+  border-bottom: 1px solid var(--skrub-border);
+}
+
+.reveal .cell-output table td,
+.reveal table.dataframe td {
+  padding: 0.18em 0.5em;
+  border: 1px solid var(--skrub-border);
+  vertical-align: top;
+}
+
+.reveal .cell-output table tbody tr:nth-child(even),
+.reveal table.dataframe tbody tr:nth-child(even) {
+  background-color: transparent;
+}
+
+/* Long dataframe output should scroll instead of overflowing the slide. */
+.reveal .cell-output {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* --------------------------------------------------------------------------
+   Footer, slide number, and segmented section progress bar
+   -------------------------------------------------------------------------- */
+
+.reveal .footer {
+  color: var(--skrub-muted);
+  font-size: 0.48em;
+}
+
+.reveal .footer a {
+  color: var(--skrub-blue-dark);
+  text-decoration: none;
+}
+
+.reveal .progress-sections {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  gap: 5px;
+  height: 12px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.reveal .progress-sections .segment {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  background-color: rgba(18, 19, 75, 0.12);
+  border-radius: 3px 3px 0 0;
+  transition: background-color 0.25s ease;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.reveal .progress-sections .segment:hover {
+  background-color: rgba(18, 19, 75, 0.26);
+}
+
+.reveal .progress-sections .segment.active {
+  background-color: rgba(18, 19, 75, 0.2);
+}
+
+.reveal .progress-sections .segment-fill {
+  height: 100%;
+  width: 100%;
+  background-color: var(--skrub-orange);
+  transform: scaleX(0);
+  transform-origin: 0 0;
+  transition: transform 0.4s cubic-bezier(0.26, 0.86, 0.44, 0.985);
+}
+
+.reveal .progress-sections-label {
+  position: absolute;
+  right: 84px;
+  bottom: 24px;
+  z-index: 20;
+  max-width: 42%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  color: rgba(18, 19, 75, 0.58);
+  pointer-events: none;
+}
+
+/* Keep the slide number, footer and menu button clear of the bar. These need
+   extra specificity: Quarto's footer.css / quarto-menu.css load after this
+   file and set the same properties. */
+.reveal .slide-number.slide-number {
+  bottom: 18px;
+  color: var(--skrub-navy);
+  font-weight: 600;
+}
+
+.reveal .footer.footer {
+  bottom: 24px;
+}
+
+.reveal .slide-menu-button.slide-menu-button {
+  bottom: 20px;
+}
+
+/* --------------------------------------------------------------------------
+   Graph reveal (driven by a `.decl-pipeline` fragment)
+   --------------------------------------------------------------------------
+   `.graph-reveal` holds stacked SVG steps; step N fades in when the Nth code
+   step of the matching `.decl-pipeline` block is revealed. Quarto clones the
+   code block once per highlight step, so we match clones by position.
+   -------------------------------------------------------------------------- */
+
+.reveal .graph-reveal {
+  position: relative;
+  width: 100%;
+  margin: 0;
+}
+
+.reveal .graph-reveal img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
+.reveal .graph-reveal .g-step {
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.reveal section:has(.decl-pipeline.visible) .graph-reveal .g-step-1,
+.reveal section:has(.decl-pipeline pre > code:nth-of-type(2).visible) .graph-reveal .g-step-2,
+.reveal section:has(.decl-pipeline pre > code:nth-of-type(3).visible) .graph-reveal .g-step-3,
+.reveal section:has(.decl-pipeline pre > code:nth-of-type(4).visible) .graph-reveal .g-step-4,
+.reveal section:has(.decl-pipeline pre > code:nth-of-type(5).visible) .graph-reveal .g-step-5 {
+  opacity: 1;
+}
+
+/* Print/PDF export with pdfSeparateFragments: false skips the fragment clones,
+   so fall back to the last graph step instead of a blank column. */
+@media print {
+  .reveal .graph-reveal .g-step-5 {
+    opacity: 1;
+  }
+
+  .reveal .progress-sections,
+  .reveal .progress-sections-label {
+    display: none !important;
+  }
+}
+
+.reveal.overview .progress-sections,
+.reveal.overview .progress-sections-label {
+  opacity: 0;
+}
+
+@media screen and (max-width: 800px) {
+  .reveal .progress-sections-label {
+    display: none;
+  }
+}
