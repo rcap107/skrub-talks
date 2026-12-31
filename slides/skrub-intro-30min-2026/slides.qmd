@@ -1,0 +1,941 @@
+---
+title: "skrub"
+subtitle: "Machine learning with dataframes"
+author: "Riccardo Cappuzzo"
+institute: "Product Engineer at :probabl. · skrub core maintainer"
+date: 2026-12-15
+format:
+  revealjs:
+    footer: "[skrub-data.org](https://skrub-data.org/)"
+execute:
+  echo: true
+  freeze: auto
+---
+
+```{python}
+#| echo: false
+#| output: false
+#| warning: false
+#| message: false
+import warnings
+
+warnings.filterwarnings("ignore")
+
+import pandas as pd
+import skrub
+import skrub.selectors as s
+from skrub.datasets import fetch_employee_salaries
+from sklearn.ensemble import HistGradientBoostingRegressor
+from sklearn.linear_model import Ridge
+
+salaries = fetch_employee_salaries()
+X_salaries, y_salaries = salaries.X, salaries.y
+
+# The Data Ops plan used in the second half of the talk. It is defined here so
+# the slides only show the code they talk about.
+df = X_salaries.assign(salary=y_salaries)
+df["date_first_hired"] = pd.to_datetime(df["date_first_hired"], format="%m/%d/%Y")
+
+data = skrub.var("data", df)
+X = data.drop(columns="salary").skb.mark_as_X()
+y = data["salary"].skb.mark_as_y()
+X_feat = X.assign(years=2026 - X["year_first_hired"])
+pred = X_feat.skb.apply(skrub.TableVectorizer())
+pred = pred.skb.apply(HistGradientBoostingRegressor(max_iter=100), y=y)
+```
+
+## `whoami`
+
+::: {.incremental}
+- [Product Engineer]{.emph} at :probabl.
+- [skrub core maintainer]{.emph}.
+- Before that, research engineer at Inria: SODA team, P16 project.
+- PhD on tabular data: cleaning, retrieval, and now a lot of feature engineering.
+:::
+
+::: {.notes}
+30 seconds. Say who you are and why you work on this. No need to explain Inria
+or probabl in detail.
+:::
+
+## skrub: machine learning with dataframes
+
+skrub sits between your [dataframes]{.emph} and [scikit-learn]{.emph}.
+
+- **Transformers** that clean, select and encode columns. They look like any scikit-learn step: `fit` / `transform`.
+- Works with both [pandas and polars]{.emph}.
+- Good defaults, so a strong baseline is a single call.
+- Less wrangling, more machine learning.
+
+::: {.takeaway}
+If you write the same pandas cleaning code twice — once to train, once to score — skrub is for you.
+:::
+
+::: {.notes}
+Keep this short: it is the one-slide pitch. The two names that matter:
+transformer (a stateful, scikit-learn-compatible object) and dataframe support.
+:::
+
+## Textbook vs. practice {.smaller auto-animate="true"}
+
+:::: {.columns}
+
+::: {.column width="44%"}
+
+**Textbook machine learning**
+
+<br>
+
+$X \in \mathbb{R}^{n \times p},\ y \in \mathbb{R}^n$
+
+$\hat{y} = f_{\hat{\theta}}(X)$
+
+<br>
+
+```{=html}
+<pre><code class="language-python">estimator = <span style="outline: 3px transparent; outline-offset: 1px;">TabICLRegressor()</span>
+
+cross_validate(estimator, X, y)
+
+estimator.fit(X_train, y_train)
+estimator.predict(X_new)</code></pre>
+```
+
+:::
+
+::: {.column width="55%"}
+
+::: {.fragment}
+
+**Real data science**
+
+![](images/electricity-load-graph.svg){width="78%"}
+
+:::
+
+:::
+
+::::
+
+::: {.notes}
+Textbook: a numeric matrix, a model, done. TabICL is a strong tabular
+foundation model, usable in one line. On the right, the graph of a real
+forecasting pipeline: every box is data wrangling.
+:::
+
+## Textbook vs. practice {.smaller auto-animate="true"}
+
+:::: {.columns}
+
+::: {.column width="44%"}
+
+**Textbook machine learning**
+
+<br>
+
+$X \in \mathbb{R}^{n \times p},\ y \in \mathbb{R}^n$
+
+$\hat{y} = f_{\hat{\theta}}(X)$
+
+<br>
+
+```{=html}
+<pre><code class="language-python">estimator = TabICLRegressor()
+
+cross_validate(estimator, <span style="outline: 3px solid #2a52a8; outline-offset: 1px;">X</span>, <span style="outline: 3px solid #c04a10; outline-offset: 1px;">y</span>)
+
+estimator.fit(X_train, y_train)
+estimator.predict(X_new)</code></pre>
+```
+
+:::
+
+::: {.column width="55%"}
+
+**Real data science**
+
+![](images/electricity-load-highlighted-Xy-graph.svg){width="78%"}
+
+:::
+
+::::
+
+::: {.notes}
+In practice you first have to build X and y. That is the small highlighted part
+of the graph: loading, filtering, joining, aggregating, computing the target.
+:::
+
+## Textbook vs. practice {.smaller auto-animate="true"}
+
+:::: {.columns}
+
+::: {.column width="44%"}
+
+**Textbook machine learning**
+
+<br>
+
+$X \in \mathbb{R}^{n \times p},\ y \in \mathbb{R}^n$
+
+$\hat{y} = f_{\hat{\theta}}(X)$
+
+<br>
+
+```{=html}
+<pre><code class="language-python">estimator = <span style="outline: 3px solid #2a52a8; outline-offset: 1px;">TabICLRegressor()</span>
+
+cross_validate(estimator, X, y)
+
+estimator.fit(X_train, y_train)
+estimator.predict(X_new)</code></pre>
+```
+
+:::
+
+::: {.column width="55%"}
+
+**Real data science**
+
+![](images/electricity-load-highlighted-apply-graph.svg){width="78%"}
+
+:::
+
+::::
+
+Even with a strong model like TabICL, the hard part is everything around it.
+
+::: {.notes}
+The model is one line. The rest — the highlighted part — is the work. skrub
+targets that part. This is also the only TabICL mention in the transformers
+section, keep it brief.
+:::
+
+## Roadmap
+
+1. [Transformers]{.emph} for dataframes: clean, select, encode, baseline. [~12 min]{.muted}
+2. [Data Ops]{.emph}: the whole pipeline inside `fit` and `predict`. [~11 min]{.muted}
+3. Conclusions. [~2 min]{.muted}
+
+::: {.takeaway}
+One idea runs through all of it: data preparation is part of the model.
+:::
+
+::: {.notes}
+Say where we are going. The second part is the important one: it is about
+leakage, not about a nicer API.
+:::
+
+# Transformers
+
+From a messy dataframe to model-ready features.
+
+::: {.notes}
+Part one, about twelve minutes. Three tools: Cleaner, selectors, TableVectorizer,
+then a baseline in one call. If time runs short, TableReport is the slide to skip.
+:::
+
+## Look first: `TableReport`
+
+`skrub.TableReport(df)` builds a summary page for any dataframe: column types, missing values, distributions, and associations.
+
+![](images/table-report.png){width="84%"}
+
+Employee salaries report: [skrub-data.org/skrub-reports/examples/employee_salaries.html](https://skrub-data.org/skrub-reports/examples/employee_salaries.html)
+
+::: {.notes}
+One slide, 45 seconds. Show the link on screen if you have network. It is the
+same data we use in the rest of the talk.
+:::
+
+## The data: employee salaries
+
+Salary of Montgomery County employees. The target is `current_annual_salary`.
+
+```{python}
+cols = ["gender", "department_name",
+        "employee_position_title", "year_first_hired"]
+print(f"{X_salaries.shape[0]} rows, {X_salaries.shape[1]} columns")
+X_salaries[cols].head(4)
+```
+
+[Strings, dates stored as strings, numbers, missing values — the usual mix.]{.muted}
+
+::: {.notes}
+Point out date_first_hired is text, and the mix of low- and high-cardinality
+string columns. This justifies the next three slides.
+:::
+
+## Cleaning: from messy to usable {.smaller}
+
+:::: {.columns}
+
+::: {.column width="53%"}
+
+```{python}
+messy = pd.DataFrame({
+    "id": [1, 2, 3], "age": ["34", "41", "N/A"],
+    "hired": ["2020-01-15", "2019-06-30", "2021-03-02"],
+    "city": ["Paris", "Lyon", "N/A"],
+    "country": ["FR", "FR", "FR"], "notes": [None, None, None],
+})
+cleaner = skrub.Cleaner(
+    parse_numbers=True, drop_if_constant=True)
+clean = cleaner.fit_transform(messy)
+before = messy.dtypes.astype(str)
+after = clean.dtypes.astype(str)
+pd.DataFrame({"before": before, "after": after})
+```
+
+:::
+
+::: {.column width="42%"}
+
+- `"N/A"` becomes a real missing value.
+- `hired` becomes a `datetime` column.
+- `age` becomes a number.
+- `country` and `notes` are dropped: nothing to learn from them.
+
+:::
+
+::::
+
+::: {.notes}
+Run it live. Before: everything is object except id. After: datetime for hired,
+float32 for age, two useless columns gone. Note that parsing numbers is opt-in:
+the default Cleaner changes as little as possible.
+:::
+
+## Why the `Cleaner` is a transformer
+
+A plain function cleans one dataframe. A **transformer** cleans and remembers:
+
+| Method | What it does |
+| --- | --- |
+| `fit` | learns the rules from the training data: null markers, date formats, columns to drop |
+| `transform` | applies the same rules to new data, including the rows you score later |
+
+::: {.takeaway}
+Learned state is the difference between a script and a pipeline.
+:::
+
+::: {.notes}
+This is the idea behind the whole talk. A function cannot be part of a
+pipeline, because it forgets what it learned. Defaults are conservative:
+`parse_numbers=False`, `drop_if_constant=False`.
+:::
+
+## Column by column: `ApplyToCols` {.smaller}
+
+:::: {.columns}
+
+::: {.column width="48%"}
+
+**The usual way: `ColumnTransformer`**
+
+```{.python}
+ColumnTransformer([
+    ("date", DatetimeEncoder(), ["hired"]),
+    ("city", OrdinalEncoder(), ["city"]),
+    ("num", StandardScaler(), ["id", "age"]),
+], remainder="passthrough")
+```
+
+A list of triples. Every column must be named. `remainder` must be set.
+
+:::
+
+::: {.column width="48%"}
+
+**With skrub**
+
+```{python}
+from sklearn.preprocessing import StandardScaler
+
+cols = s.numeric()
+scaler = skrub.ApplyToCols(StandardScaler(), cols=cols)
+scaler.fit_transform(clean).round(2)
+```
+
+One transformer and one selector. Columns that are not selected pass through untouched.
+
+:::
+
+::::
+
+::: {.notes}
+`clean` still has `id` in the numeric selection: scaling an id is silly.
+Combine selectors, next slide. The point here is "no column list".
+:::
+
+## Picking columns: selectors {.smaller}
+
+:::: {.columns}
+
+::: {.column width="60%"}
+
+```{python}
+picks = {
+    "numeric & nulls": s.numeric() & s.has_nulls(),
+    "string": s.string(),
+    "all - id": s.all() - "id",
+    'glob("a*")': s.glob("a*"),
+}
+for name, sel in picks.items():
+    picked = s.select(clean, sel).columns.tolist()
+    print(name, picked)
+```
+
+:::
+
+::: {.column width="36%"}
+
+Selectors behave like sets of columns: `&`, `|`, `~`, `-`.
+
+![](images/selectors-numeric-has-nulls.png)
+
+Also: `s.any_date()`, `s.cardinality_below(40)`, `s.regex()`.
+
+:::
+
+::::
+
+::: {.notes}
+The output is one line per selector. Selectors are reused all over skrub:
+ApplyToCols, TableVectorizer, TableReport filters, Data Ops.
+:::
+
+## `TableVectorizer`: all the encoding in one step
+
+It runs the `Cleaner`, then sends each column to a transformer based on its type and cardinality.
+
+:::: {.columns}
+
+::: {.column width="58%"}
+
+![](images/table-vectorizer-routing.png)
+
+:::
+
+::: {.column width="46%"}
+
+| Column | Transformer |
+| --- | --- |
+| numeric | passthrough |
+| datetime | `DatetimeEncoder` |
+| strings ≤ 40 | `OneHotEncoder` |
+| strings > 40 | `StringEncoder` |
+
+`cardinality_threshold=40` splits the two string rows.
+
+:::
+
+::::
+
+::: {.notes}
+This is the "one object instead of a page of ColumnTransformer" slide. The
+picture is the whole idea: the type decides the encoder.
+:::
+
+## `TableVectorizer`, live
+
+```{python}
+tv = skrub.TableVectorizer()
+features = tv.fit_transform(X_salaries)
+print(f"{X_salaries.shape[1]} columns in → {features.shape[1]} out")
+show = ["gender_F", "department_POL", "year_first_hired"]
+features[show].head(3)
+```
+
+[`tv.describe_transformations()` prints which transformer handled which column.]{.muted}
+
+::: {.notes}
+8 columns become 143 numeric ones: one-hot for gender/department, 30 SVD
+components for job titles and divisions. About half a second.
+:::
+
+## The encoders behind it {.smaller}
+
+:::: {.columns}
+
+::: {.column width="55%"}
+
+```{.python}
+StringEncoder(n_components=30)
+DatetimeEncoder(periodic_encoding="spline")
+SquashingScaler(max_absolute_value=3)
+LLMEncoder()
+```
+
+Customise per column type:
+
+```{.python}
+TableVectorizer(
+    high_cardinality=StringEncoder(n_components=10),
+    datetime=DatetimeEncoder(periodic_encoding="circular"),
+)
+```
+
+:::
+
+::: {.column width="43%" .smaller}
+
+- `StringEncoder`: text → a fixed number of components (tf-idf, then SVD). Fast, no pretrained model.
+- `DatetimeEncoder`: year, month, day, weekday, … Optional periodic encoding, so December sits next to January.
+- `SquashingScaler`: quantile-based scaling with a soft cap. A few huge values cannot dominate.
+- `LLMEncoder`: embeddings from a pretrained language model. Slower, needs torch — off for this talk.
+
+:::
+
+::::
+
+::: {.takeaway}
+Start with the defaults. Change one encoder at a time.
+:::
+
+::: {.notes}
+Keep this as a menu, not a lecture. StringEncoder and DatetimeEncoder are the
+two people ask about. LLMEncoder is the "if you have free text and a GPU" option.
+:::
+
+## One function for a strong baseline {.smaller}
+
+:::: {.columns}
+
+::: {.column width="47%"}
+
+**The long way**
+
+```{.python}
+make_pipeline(
+    ColumnTransformer([
+        ("num", "passthrough", num_cols),
+        ("date", DatetimeEncoder(), date_cols),
+        ("low", OneHotEncoder(), low_card_cols),
+        ("high", StringEncoder(), high_card_cols),
+    ]),
+    SimpleImputer(),
+    SquashingScaler(),
+    HistGradientBoostingRegressor(),
+)
+```
+
+:::
+
+::: {.column width="49%"}
+
+**With skrub**
+
+```{.python}
+model = skrub.tabular_pipeline("regressor")
+```
+
+![](images/tabular-pipeline-hgb.png)
+
+:::
+
+::::
+
+::: {.takeaway}
+Preprocessing and model are one object: `fit` on train, `predict` on anything.
+:::
+
+::: {.notes}
+`tabular_pipeline` takes either "regressor" / "classifier" or a model. With a
+plain string you get a HistGradientBoosting model, which is the default here.
+:::
+
+## A baseline in four lines
+
+```{python}
+from sklearn.model_selection import cross_validate
+
+model = skrub.tabular_pipeline("regressor")
+scores = cross_validate(model, X_salaries, y_salaries, cv=3)
+print(f"R² = {scores['test_score'].mean():.3f}")
+```
+
+::: {.takeaway}
+Three folds here (five in real life), no manual preprocessing, no leakage. That is the number to beat.
+:::
+
+::: {.notes}
+Three folds to keep the render fast; say "three folds here, use five in real
+life". The score is about 0.91.
+:::
+
+## The pipeline adapts to the model
+
+:::: {.columns}
+
+::: {.column width="49%"}
+
+![](images/tabular-pipeline-linear.png)
+
+[Linear model: imputer, squashing scaler, spline dates.]{.muted}
+
+:::
+
+::: {.column width="49%"}
+
+![](images/tabular-pipeline-tabicl.png)
+
+[TabICL: low cardinality passed through, no imputer, no scaler.]{.muted}
+
+:::
+
+::::
+
+```{.python}
+from tabicl import TabICLRegressor
+skrub.tabular_pipeline(TabICLRegressor())
+```
+
+TabICL is a tabular foundation model: strong out of the box. skrub still prepares the data it expects.
+
+::: {.notes}
+TabICL handles NaNs and categories itself, so skrub removes the imputer and
+the scaler and lowers the cardinality threshold. Static code: tabicl is not
+installed here.
+:::
+
+# Data Ops
+
+The whole pipeline — data preparation included — inside `fit` and `predict`.
+
+::: {.notes}
+Part two, about eleven minutes. Slow down here: leakage first, then the API.
+The two leakage slides (mechanical vs systematic) are the core message.
+:::
+
+## Data leakage, in plain words {.smaller}
+
+::: {.card-orange}
+<h3>Leakage</h3>
+
+Information from the test set reaches the model while the data is being prepared or trained. The score goes up. The model does not get better.
+:::
+
+- Scores become [too optimistic]{.accent}, so you pick the wrong model.
+- The model then fails on new data, where the leaked information does not exist.
+- It is almost always [mechanical]{.emph}: one line of preprocessing, in the wrong order.
+
+::: {.card}
+<h3>Seen in the wild</h3>
+
+A coding agent asked to "preprocess this CSV" ran `pd.get_dummies(...)` on the whole dataframe, before the train/test split. One line, total leakage.
+:::
+
+::: {.notes}
+Define it once, plainly. The agent example lands well: it is not a beginner
+mistake, it is an ordering mistake that anyone (or any tool) can make.
+:::
+
+## A tiny example: imputing the mean {.smaller}
+
+:::: {.columns}
+
+::: {.column width="52%"}
+
+```{python}
+values = [1, 3, None, 5, 10, None, 1000, 5]
+tiny = pd.DataFrame({"value": values})
+train, test = tiny[:5], tiny[5:]
+
+print("all rows:", round(tiny["value"].mean(), 1))
+print("train:", round(train["value"].mean(), 2))
+```
+
+The 1000 sits in the test set. Averaging over everything drags the training data toward a value the model will never see.
+
+:::
+
+::: {.column width="44%"}
+
+**Right: learn on train, replay on test**
+
+![](images/impute-fit-train.png)
+
+![](images/impute-transform-test.png)
+
+:::
+
+::::
+
+::: {.notes}
+The mean including the test rows is 170.7; the mean of the train rows is 4.75.
+The 1000 in the test set pulls the wrong number into training. Point at both.
+:::
+
+## Where a scikit-learn `Pipeline` stops
+
+`Pipeline` starts at `X` and `y`. Everything before that lives in your script.
+
+:::: {.columns}
+
+::: {.column width="50%"}
+
+::: {.card-orange}
+<h3>Outside the pipeline</h3>
+
+- loading files, maybe several tables
+- filtering or aggregating rows
+- joining tables
+- building the target and new features
+:::
+
+:::
+
+::: {.column width="50%"}
+
+::: {.card-blue}
+<h3>Two consequences</h3>
+
+- Nothing forces those steps to respect the split: [leakage]{.accent}.
+- You must copy them at prediction time: [train/serve skew]{.accent}.
+:::
+
+:::
+
+::::
+
+::: {.notes}
+This is the pivot of the talk. `fit`/`predict` is a great contract, but it
+only covers the part that receives a matrix. Data Ops extend the contract.
+:::
+
+## Data Ops: the basic example {.smaller}
+
+:::: {.columns}
+
+::: {.column width="52%"}
+
+```{.python code-line-numbers="1|2-3|5|7-9"}
+data = skrub.var("data", df)
+X = data.drop(columns="salary").skb.mark_as_X()
+y = data["salary"].skb.mark_as_y()
+
+X_feat = X.assign(years=2026 - X["year_first_hired"])
+
+model = HistGradientBoostingRegressor()
+pred = X_feat.skb.apply(skrub.TableVectorizer())
+pred = pred.skb.apply(model, y=y)
+```
+
+Normal pandas code. skrub records it as a graph, and `mark_as_X` / `mark_as_y` say where the split happens.
+
+:::
+
+::: {.column width="38%"}
+
+```{python}
+#| echo: false
+from IPython.display import HTML
+
+svg = pred.skb.draw_graph().svg.decode()
+HTML(svg.replace("<svg ", '<svg style="height:500px;width:auto;display:block;margin:0 auto;" ', 1))
+```
+
+:::
+
+::::
+
+::: {.notes}
+Steps: declare the data, mark X and y, write any dataframe code you like
+(here a new column), then apply a transformer and the model. The graph is the
+same code, drawn.
+:::
+
+## Cross-validate, then ship
+
+```{python}
+scores = pred.skb.cross_validate(cv=3)
+print(f"R² = {scores['test_score'].mean():.3f}")
+```
+
+```{python}
+learner = pred.skb.make_learner(fitted=True)
+predictions = learner.predict({"data": df.head(3)})
+pd.Series(predictions, name="predicted salary").round(0)
+```
+
+::: {.takeaway}
+The learner replays the whole plan on new raw data. It is a normal Python object: pickle it, ship it.
+:::
+
+::: {.notes}
+Cross-validation and final fit use the same graph. `predict` takes a dict of
+inputs, because the plan may have several. Here just `data`.
+:::
+
+## Mechanical leakage: solved
+
+::: {.card-blue}
+<h3>What skrub does for you</h3>
+
+- Every `apply` node is fitted on the training fold only.
+- Dataframe code after the split is replayed on each fold.
+- The same code runs for CV, tuning and prediction.
+- Custom splitters travel with `X`, e.g. `TimeSeriesSplit()`.
+:::
+
+::: {.takeaway}
+You write the pipeline once. skrub decides what is fitted when.
+:::
+
+::: {.notes}
+This is the selling point, but keep it factual: mechanical means "the order of
+operations". No tool can decide whether a column is a fair feature.
+:::
+
+## Systematic leakage: still your job {.smaller}
+
+:::: {.columns}
+
+::: {.column width="50%"}
+
+::: {.card-blue}
+<h3>Prevented mechanically</h3>
+
+- encoders, scalers and models fitted on training folds
+- joins and lookups inside the graph refitted per fold
+- dataframe steps after the split replayed per fold
+- identical code at training and prediction time
+:::
+
+:::
+
+::: {.column width="50%"}
+
+::: {.card-orange}
+<h3>Needs your judgment</h3>
+
+- columns that already contain the answer, or values recorded after the outcome
+- features that look into the future inside your own code
+- the wrong split: random K-fold on time or grouped data
+- tuning the problem instead of the model: filtering rows after the split makes the test set easier
+:::
+
+:::
+
+::::
+
+::: {.takeaway}
+No tool can stop all leakage. Data Ops remove the mechanical mistakes, so you can focus on the systematic ones.
+:::
+
+::: {.notes}
+Be honest here, it buys credibility. Mention the row-filtering experiment:
+skrub refuses to tune choices upstream of X/y ("we would be selecting the
+easiest problem"), but a filter placed after the split still changes what you
+are scored on. Pass `cv=` for time or grouped data.
+:::
+
+## Tuning: replace a value with a choice {.smaller}
+
+:::: {.columns}
+
+::: {.column width="55%"}
+
+```{python}
+from sklearn.ensemble import HistGradientBoostingRegressor
+from sklearn.linear_model import Ridge
+
+alpha = skrub.choose_float(0.1, 10, name="alpha")
+n_comp = skrub.choose_int(10, 30, name="n_comp")
+model = skrub.choose_from(
+    {"ridge": Ridge(alpha=alpha),
+     "hgb": HistGradientBoostingRegressor()},
+    name="model")
+tv = skrub.TableVectorizer(
+    high_cardinality=skrub.StringEncoder(n_components=n_comp))
+tuned = X_feat.skb.apply(tv).skb.apply(model, y=y)
+```
+
+:::
+
+::: {.column width="43%"}
+
+```{python}
+search = tuned.skb.make_randomized_search(
+    n_iter=4, cv=3, fitted=True)
+cols = ["model", "n_comp", "mean_test_score"]
+search.results_[cols].round(3)
+```
+
+`search.best_learner_` is a fitted learner. Optuna backend: `backend="optuna"`.
+
+:::
+
+::::
+
+::: {.notes}
+Choices can sit anywhere: a model, a parameter of an encoder, a dataframe
+operation. The search refits the whole graph for each combination. Four
+iterations here to keep the demo short.
+:::
+
+## Inspect the whole plan: `full_report()`
+
+```{python}
+#| echo: false
+#| output: false
+report = pred.skb.full_report(open=False, output_dir="report", overwrite=True)
+```
+
+```{=html}
+<iframe src="report/index.html" style="width:100%;height:420px;border:1px solid #d9e1eb;border-radius:8px;"></iframe>
+```
+
+Every node: the preview of its output, the line of code that created it, and how long it took.
+
+::: {.notes}
+Open `report/index.html` in a browser if the iframe is slow. It is the debugger
+for the graph: you can see which node produced which rows.
+:::
+
+# Conclusions
+
+- skrub transformers turn messy dataframes into features in a few lines: `Cleaner`, selectors, `ApplyToCols`, `TableVectorizer`.
+- `tabular_pipeline` gives a strong baseline, and adapts to the model — TabICL included.
+- Data Ops put the whole pipeline, data preparation included, inside `fit` and `predict`: [mechanical leakage]{.emph} goes away.
+- [Systematic leakage]{.accent} is still your job: the split, the features, the problem.
+
+::: {.takeaway}
+Write the pipeline once. Let the library handle the mechanics. Keep your attention for the data.
+:::
+
+::: {.notes}
+Two minutes, no more. Repeat the four bullets, then the links.
+:::
+
+## Getting involved
+
+:::: {.columns}
+
+::: {.column width="55%"}
+
+- Web: [skrub-data.org](https://skrub-data.org/)
+- Tutorials: [skrub-data.org/skrub-materials](https://skrub-data.org/skrub-materials/)
+- Chat: [Discord](https://discord.gg/ABaPnm7fDC)
+- Code: [github.com/skrub-data/skrub](https://github.com/skrub-data/skrub/)
+- Social: [Bluesky](https://bsky.app/profile/skrub-data.bsky.social), [LinkedIn](https://www.linkedin.com/company/skrub-data/)
+
+:::
+
+::: {.column width="43%"}
+
+**Try it today**
+
+```{.python}
+pip install skrub
+```
+
+Issues, examples and pull requests are welcome. Tell us what broke.
+
+:::
+
+::::
+
+::: {.notes}
+End on the install line. Invite questions about Data Ops and leakage.
+:::

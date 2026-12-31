@@ -1,6 +1,10 @@
 # Quarto
 *_files/
 .quarto
+# Quarto copies reveal.js (about 5 MB) into the freeze folder on each render.
+# Those files are regenerated on demand; freeze re-use only needs the small
+# execute-results json, so keep that trackable and ignore the rest.
+_freeze/**/libs/
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]

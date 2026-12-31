@@ -4,15 +4,10 @@ subtitle: "[skrub-data.org](https://skrub-data.org/)"
 author: "Riccardo Cappuzzo"
 date: 2026-10-16
 institute: "SODA Team - Inria Saclay"
-format:
-  revealjs:
-    code-line-numbers: false
-    css: style.css
-slide-number: true
 ---
 
 
-## Skrub {.smaller}
+## Skrub {.smaller .scrollable}
 
 Machine learning on tabular data
 
@@ -148,9 +143,9 @@ estimator.predict(X_new)</code></pre>
 To build a ML pipeline, we need to:
 
 - preprocess the data, perform feature engineering, train a model ... 
-- so we need to [**learn a state**]{style="color: #1a5a8a; font-weight: bold;"}... 
-- while we [**evaluate the predictive performance**]{style="color: #1a5a8a; font-weight: bold;"}... 
-- as we avoid [**data leakage**]{style="color: #1a5a8a; font-weight: bold;"}... 
+- so we need to [learn a state]{.emph}... 
+- while we [evaluate the predictive performance]{.emph}... 
+- as we avoid [data leakage]{.emph}... 
 - with multi-source input ... 
 
 How do we deal with that? 
@@ -161,9 +156,9 @@ How do we deal with that?
 
 Then, after preparing the data: 
 
-- Cross-validate without [**data leaks**]{style="color: #1a5a8a; font-weight: bold;"}.
-- [**Tune choices**]{style="color: #1a5a8a; font-weight: bold;"} with validation scores.
-- Replay on [**new inputs**]{style="color: #1a5a8a; font-weight: bold;"}.
+- Cross-validate without [data leaks]{.emph}.
+- [Tune choices]{.emph} with validation scores.
+- Replay on [new inputs]{.emph}.
 
 
 ::: {.fragment}

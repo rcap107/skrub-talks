@@ -1,20 +1,13 @@
 ---
 title: "Skrub"
-title-block-banner: true
 date: 2025-10-01
 subtitle: "Machine learning with dataframes"
 author: "Riccardo Cappuzzo"
 institute: "Inria P16, probabl."
 format: 
     revealjs:
-        slide-number: c/t
-        show-slide-number: all
         preview-links: auto
         embed-resources: false
-        transition: slide
-        theme: simple
-        logo: images/skrub.svg
-        css: style.css
         footer: "https://skrub-data.org/skrub-materials/"
 incremental: false
 params: 
@@ -181,9 +174,9 @@ estimator.predict(X_new)</code></pre>
 ## 
 **Data wrangling:** filtering, resampling, aggregations, joins, ...
 
-- Cross-validate without [**data leaks**]{style="color: #1a5a8a; font-weight: bold;"}.
-- [**Tune choices**]{style="color: #1a5a8a; font-weight: bold;"} with validation scores.
-- Replay on [**new inputs**]{style="color: #1a5a8a; font-weight: bold;"}.
+- Cross-validate without [data leaks]{.emph}.
+- [Tune choices]{.emph} with validation scores.
+- Replay on [new inputs]{.emph}.
 
 ::: {.callout-note icon=false style="font-size: 1em;"}
 ### DataOps

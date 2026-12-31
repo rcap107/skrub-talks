@@ -1,20 +1,13 @@
 ---
 title: "Skrub"
-title-block-banner: true
 date: 2025-10-14
 subtitle: "Machine learning with dataframes"
 author: "Riccardo Cappuzzo"
 institute: "Inria P16"
 format: 
     revealjs:
-        slide-number: c/t
-        show-slide-number: all
         preview-links: auto
         embed-resources: false
-        transition: slide
-        theme: simple
-        logo: images/skrub.svg
-        css: style.css
         footer: "https://skrub-data.org/skrub-materials/"
 incremental: false
 params: 
